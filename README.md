@@ -84,17 +84,31 @@ The package has no install scripts, so it installs under npm v12 defaults withou
 
 ## Release
 
-Releases are automatic:
+**Sync upstream release** accepts the native release notification for a fast path, and
+checks the latest native release every four hours without a cross-repository token.
+If npm's latest already wraps that version (including a wrapper-only revision) or a
+newer one, it skips the run. Otherwise it creates the matching GitHub release if
+needed and starts **Publish npm**, even if the wrapper release already existed.
 
-1. A release `X.Y.Z` in [rntgspr/cumaru](https://github.com/rntgspr/cumaru) sends a
-   `repository_dispatch` event `cumaru-release` with `{"version": "X.Y.Z"}` to this repository.
-2. The **Sync upstream release** workflow creates release `X.Y.Z` here and starts **Publish npm**.
-3. **Publish npm** runs `node scripts/assemble.mjs X.Y.Z`. The script downloads the release
-   binaries, verifies them against `SHA256SUMS`, and writes the packages to `npm/`.
-4. It publishes the `@cumaru/cli-*` packages first, then `@cumaru/cumaru`.
+**Publish npm** downloads and verifies the release binaries against SHA256SUMS,
+smoke-tests the Linux x64 wrapper, and publishes the four platform packages before
+the main package. Existing package versions are skipped on a retry.
 
-To publish by hand, publish a GitHub Release `X.Y.Z` in this repository, or run **Publish npm**
-with `version: X.Y.Z`.
+### Recover an incomplete publish
+
+1. In npm's Trusted Publisher settings for **each** existing package (the four
+   platform packages and the main wrapper), verify GitHub owner **rntgspr**,
+   repository **cumaru-node**, workflow **publish.yml**, and no environment while
+   the job has no environment. Check that the workflow dispatch trigger is
+   allowed if the package settings restrict triggers.
+2. When ready to publish, manually run **Sync upstream release** with the numeric
+   native tag, or leave it blank to reconcile the latest GitHub release.
+3. Confirm the npm latest version and install in a clean directory. If an exact
+   package version exists but the latest tag points elsewhere, inspect the tag
+   separately; the retry does not overwrite an existing package or retag it.
+
+A green native release does not confirm an npm publish. Check **Publish npm**
+separately. A registry 404 during publish is not proof of a specific auth problem.
 
 ## License
 

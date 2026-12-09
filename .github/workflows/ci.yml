@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Test upstream release reconciliation
+        run: bash scripts/test-sync-upstream-release.sh
+
       # npm v12 turns install-time security on by default; the wrapper must work under it.
       - name: Install npm 12
         run: |
