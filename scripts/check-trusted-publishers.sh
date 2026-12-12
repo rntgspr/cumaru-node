@@ -20,7 +20,7 @@ for manifest in "${PACKAGES_DIR:-npm}"/*/package.json; do
   code="$(curl -sS -o "$body" -w '%{http_code}' -X POST \
     -H "Authorization: Bearer $id_token" \
     "$registry/-/npm/v1/oidc/token/exchange/package/${name/\//%2f}" || true)"
-  if [[ "$code" == 200 ]]; then
+  if [[ "$code" == 2?? ]]; then
     echo "ok: $name accepts this workflow"
   else
     # Only the server's error message is shown; a 200 body (a token) is never read.

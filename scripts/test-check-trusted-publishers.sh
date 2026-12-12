@@ -31,7 +31,7 @@ if [[ "$url" == *audience=* ]]; then echo '{"value":"id-token-secret"}'; exit 0;
 if [[ "$url" == *"$FAIL_PACKAGE"* ]]; then
   echo '{"message":"OIDC token exchange error - package not found"}' > "$out"; printf 404
 else
-  echo '{"token":"npm-token-secret"}' > "$out"; printf 200
+  echo '{"token":"npm-token-secret"}' > "$out"; printf 201
 fi
 MOCK
 chmod +x "$tmp/curl"
