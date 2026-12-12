@@ -9,6 +9,11 @@ on:
         description: Version to publish (X.Y.Z upstream release, or X.Y.Z-revN wrapper revision)
         required: true
         type: string
+      check_only:
+        description: Only check that npm trusts this workflow for every package; publish nothing
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -49,10 +54,16 @@ jobs:
       - name: Smoke-test linux-x64 package
         run: test "$(CUMARU_BINARY=npm/cli-linux-x64/cumaru node npm/cumaru/bin/cumaru.js --version)" = "cumaru $UPSTREAM"
 
+      # Fails before any upload, naming the package npm will not accept, so a bad
+      # trusted-publisher binding never leaves a half-published release.
+      - name: Check trusted publishers
+        run: bash scripts/check-trusted-publishers.sh
+
       # Platform packages go first so the main package never points at missing versions.
       # --tag latest is explicit because -revN versions are semver prereleases.
       # Auth is OIDC trusted publishing; npm.com trusts only this workflow file, so never call it via workflow_call.
       - name: Publish packages
+        if: ${{ !inputs.check_only }}
         run: |
           for dir in npm/cli-* npm/cumaru; do
             name="$(node -p "require('./$dir/package.json').name")"
@@ -61,5 +72,5 @@ jobs:
               echo "skip $name@$version (already published)"
               continue
             fi
-            (cd "$dir" && npm publish --provenance --access public --tag latest --loglevel verbose)
+            (cd "$dir" && npm publish --provenance --access public --tag latest)
           done
